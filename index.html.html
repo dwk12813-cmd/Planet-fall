@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Riftfall: Incursion</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#070914;color:#fff;font:16px system-ui,sans-serif}
+#ui{position:fixed;z-index:4;left:16px;right:16px;bottom:16px;max-width:420px;background:#100f22ee;border:1px solid #38e8ff;padding:14px;box-shadow:0 0 24px #38e8ff33}
+#ui h1{margin:0 0 6px;font:italic 900 26px Impact,system-ui;color:#ffd23f;text-shadow:2px 2px #ff3d8b}
+button{font:800 15px system-ui;padding:12px 20px;background:#ffd23f;border:0;color:#101020;cursor:pointer;letter-spacing:.04em}button:disabled{opacity:.35;cursor:default}
+#title-screen{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;overflow:auto;background:radial-gradient(ellipse at 72% 48%,#254c70 0%,#15162c 34%,#070914 76%)}
+#title-screen:before,#title-screen:after{content:"";position:absolute;pointer-events:none;border:1px solid #60eaff55;transform:rotate(-24deg);width:130vw;height:30vh;left:-15vw;top:12%;box-shadow:0 0 50px #31cfff22,inset 0 0 50px #31cfff11}
+#title-screen:after{transform:rotate(18deg);top:60%;border-color:#ff557755;box-shadow:0 0 55px #ff557722}
+.title-shade{position:absolute;inset:0;background:linear-gradient(90deg,#060813ee 0%,#080a17c9 48%,#090b19aa 100%)}
+.title-content{position:relative;width:min(760px,92vw);padding:30px 0 24px;max-height:100%;overflow:auto}
+.eyebrow{font-size:11px;font-weight:900;letter-spacing:.34em;color:#54eaff;margin-bottom:14px}
+.title-content h1{font:italic 1000 clamp(48px,10vw,92px)/.78 Impact,system-ui,sans-serif;letter-spacing:.015em;margin:0;color:#f4f6ff;text-shadow:4px 4px 0 #14172a,7px 7px 0 #f13d77}
+.title-content h1 span{color:#4ceaff}.tagline{font-size:11px;letter-spacing:.2em;color:#b6c8df;margin:22px 0 18px}
+.menu-rule{height:2px;background:linear-gradient(90deg,#4ceaff,#ff477e,transparent);margin:20px 0 18px}
+.title-content h2{font-size:13px;letter-spacing:.22em;color:#f7d46b;margin:0 0 12px}
+.save-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.save-slot{min-height:112px;text-align:left;padding:13px 11px;background:#111a2de8;border:1px solid #3a6680;color:#fff;display:flex;flex-direction:column;gap:8px;transition:.15s}
+.save-slot.selected{border:2px solid #51eaff;background:#17304a;box-shadow:0 0 20px #36dfff44}
+.slot-number{font-size:10px;letter-spacing:.18em;color:#53eaff}.slot-name{font-size:15px;font-weight:900}.slot-detail{font-size:11px;color:#a9bad0;line-height:1.35}
+.menu-actions{display:flex;gap:10px;margin-top:16px}.menu-actions button{flex:1;min-height:48px}.menu-actions .secondary{background:#20263b;color:#e9f4ff;border:1px solid #58617a}
+#slot-note{min-height:18px;font-size:11px;color:#a9bad0;margin:12px 0}.menu-footer{font-size:9px;letter-spacing:.25em;color:#60738c}.menu-footer span{color:#ff477e;margin:0 8px}
+@media(max-width:560px){.title-content{padding:24px 0}.save-slots{grid-template-columns:1fr}.save-slot{min-height:78px}.title-content h1{font-size:54px}.tagline{font-size:9px}.menu-actions{flex-direction:column}}
+</style></head><body>
+<div id="ui" class="game-panel"><h1>Riftfall: Incursion</h1>
+<p>Left stick moves. Right stick turns. Right trigger attacks, left trigger uses your power. A jumps or flies with a flying hero. B switches heroes. X unlocks or upgrades.</p>
+<p>Movement: <button data-move="0">Stick</button> <button data-move="1">Gorilla</button></p>
+<button id="vr">Checking for VR…</button></div>
+<div id="title-screen">
+ <div class="title-shade"></div><div class="title-content">
+  <div class="eyebrow">A MULTIVERSE COLLISION EVENT</div>
+  <h1>RIFTFALL<span>:</span><br>INCURSION</h1>
+  <p class="tagline">ONE EARTH. COUNTLESS VERSIONS. ONE LAST CHANCE.</p>
+  <div class="menu-rule"></div>
+  <h2>SELECT A SAVE FILE</h2>
+  <div id="save-slots" class="save-slots"></div>
+  <div class="menu-actions"><button id="enter-game" disabled>LOAD SELECTED SAVE</button><button id="new-game" class="secondary">NEW GAME</button></div>
+  <p id="slot-note">Choose a save slot to continue your fight.</p>
+  <div class="menu-footer">RIFTFALL INITIATIVE <span>•</span> BUILD 0.2</div>
+ </div>
+</div>
+<script>
+// Show JavaScript errors on screen so Quest testing is easier.
+(function(){
+  function report(message){
+    let box=document.getElementById('riftfall-debug');
+    if(!box){box=document.createElement('pre');box.id='riftfall-debug';box.style.cssText='position:fixed;z-index:99999;top:8px;left:8px;right:8px;max-height:40vh;overflow:auto;white-space:pre-wrap;background:#300;color:#fff;padding:12px;font:14px monospace;border:2px solid #f66';document.body.appendChild(box);}
+    box.textContent='RIFTFALL ERROR\n'+message;
+  }
+  window.addEventListener('error',function(e){report((e.message||'Script error')+'\nFile: '+(e.filename||'unknown')+'\nLine: '+(e.lineno||0)+'  Column: '+(e.colno||0));});
+  window.addEventListener('unhandledrejection',function(e){report('Promise error: '+String(e.reason));});
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" crossorigin="anonymous" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.149.0/build/three.min.js'"></script>
+<script>
+if(!window.THREE){const e=new Error('Three.js could not load from either CDN. Check the Quest Browser internet connection, then reopen the game.');const b=document.getElementById('riftfall-debug')||document.createElement('pre');b.id='riftfall-debug';b.style.cssText='position:fixed;z-index:99999;top:8px;left:8px;right:8px;max-height:60vh;overflow:auto;white-space:pre-wrap;background:#300;color:#fff;padding:12px;font:14px monospace;border:2px solid #f66';b.textContent='RIFTFALL STARTUP ERROR\n'+e.message;if(!b.parentNode)document.body.appendChild(b);throw e;}
+const T=window.THREE;T.ColorManagement.legacyMode=false;const V=()=>new T.Vector3(),R=(a,b)=>a+Math.random()*(b-a);
+const HEROES=[
+ {name:'Sparkjack',col:0x38e8ff,need:0,speed:9,cd:.3,type:'chain',dmg:2,info:'Fast runner, chain lightning'},
+ {name:'Aerie',col:0xffd23f,need:10,speed:8,cd:.18,type:'bolt',dmg:1.5,fly:1,info:'Hold A to fly, feather blades'},
+ {name:'Bulwark',col:0xff6b35,need:25,speed:7.2,cd:.9,type:'slam',dmg:5,info:'Huge shockwave around you'},
+ {name:'Aurel',col:0xffa800,need:35,speed:9,cd:.7,type:'slam',dmg:4,fly:1,info:'Golden flight and nova burst'},
+ {name:'Umbra',col:0xb14cff,need:45,speed:8.5,cd:.12,type:'bolt',dmg:1,dash:1,info:'A to shadow dash, rapid darts'},
+ {name:'Hollow Monk',col:0xff3d8b,need:70,speed:7.5,cd:1.3,type:'orb',dmg:8,info:'Gravity orb drags enemies in'},
+ {name:'Jade Tide',col:0x3dffa0,need:85,speed:8.5,cd:.45,type:'bolt',dmg:2,fan:1,info:'Martial artist, palm waves'},
+ {name:'Rimeheart',col:0x9fe8ff,need:60,speed:8,cd:.3,type:'bolt',dmg:2,freeze:1,info:'Ice shards slow enemies'},
+ {name:'Gearwright',col:0xd9902f,need:80,speed:8,cd:.55,type:'bolt',dmg:2.5,fan:1,info:'Spreading cog volley'},
+ {name:'Tempest Vow',col:0x5b7bff,need:120,speed:8.5,cd:.35,type:'chain',dmg:4,fly:1,info:'Flying storm caller'},
+ {name:'Night Cantor',col:0xd05cff,need:150,speed:8.2,cd:1,type:'orb',dmg:12,dash:1,info:'Sound orb and dash'},
+ {name:'Boltforge',col:0x2fd3b5,need:0,speed:8.2,cd:.4,type:'bolt',dmg:2.5,fan:1,fly:1,info:'Jet armor, rocket salvo'},
+ {name:'Thornback',col:0x9be02a,need:50,speed:8.5,cd:.25,type:'claw',dmg:4,dash:1,info:'Crystal spikes, up close'},
+ {name:'Prism Warden',col:0xff4fd8,need:90,speed:8,cd:.07,type:'beam',dmg:.7,gaze:1,info:'Beam fires where you look'},
+ {name:'Sunforge',col:0xffffff,need:200,speed:7.8,cd:.06,type:'beam',dmg:.6,fly:1,info:'Flight and a solar beam'}];
+let kills=0;try{kills=+localStorage.getItem('riftfall')||0}catch(e){}
+const WORLDS=[
+ {name:'Prime Earth',team:'The Vanguard',champion:'Aegis',villain:'Null Crown',top:0x0b1030,bot:0xff7a59,ground:0x2a2c36,g:14,wet:1,exp:1.1},
+ {name:'Tomorrow Earth',team:'The Tomorrow Guard',champion:'Overclock',villain:'The Machinist',top:0x10294a,bot:0x42c7e8,ground:0x35445a,g:14,exp:1.2},
+ {name:'Utopia Earth',team:'The Radiants',champion:'Beacon',villain:'The Quiet King',top:0x17406e,bot:0xbfe3ff,ground:0x2f6b35,g:14,exp:1.0},
+ {name:'Neon Earth',team:'Night Circuit',champion:'Voltage',villain:'Chrome Jackal',top:0x070318,bot:0x8a2a8f,ground:0x1d1b2b,g:14,wet:1,exp:1.25},
+ {name:'Fallen Earth',team:'The Last Line',champion:'Rook',villain:'Warlord Ash',top:0x210806,bot:0xff9a3c,ground:0x9a3d27,g:12,exp:1.05},
+ {name:'Frozen Earth',team:'The Northstars',champion:'Rime',villain:'Whiteout',top:0x071a36,bot:0x9bdcff,ground:0x9fc4d8,g:8,wet:1,exp:1.0},
+ {name:'Drowned Earth',team:'The Deepguard',champion:'Undertow',villain:'Abyss King',top:0x031b32,bot:0x167f9e,ground:0x17485b,g:12,wet:1,exp:1.0},
+ {name:'Wasteland Earth',team:'Dust Devils',champion:'Mirage',villain:'Scorch',top:0x32150b,bot:0xe38a3d,ground:0x8b542d,g:10,exp:1.1},
+ {name:'Wild Earth',team:'The Greenwatch',champion:'Thorn',villain:'Rotroot',top:0x092b20,bot:0x82bd64,ground:0x285b32,g:14,exp:1.0},
+ {name:'Industrial Earth',team:'The Iron League',champion:'Forge',villain:'The Foundry',top:0x171d2a,bot:0xd07843,ground:0x41464b,g:14,exp:1.0},
+ {name:'Empire Earth',team:'The Crowned',champion:'Lionheart',villain:'Red Regent',top:0x24102d,bot:0xe5a94e,ground:0x59404a,g:14,exp:1.1},
+ {name:'Retro Earth',team:'The Star Patrol',champion:'Comet',villain:'Dr. Static',top:0x14204b,bot:0xff7db7,ground:0x425a80,g:14,exp:1.1},
+ {name:'Dominion Earth',team:'The Freeguard',champion:'Liberty',villain:'High Marshal',top:0x101b31,bot:0xc94d4d,ground:0x42434c,g:14,exp:1.0},
+ {name:'Hero Earth',team:'The Worldguard',champion:'Paragon',villain:'Gravemind',top:0x0c2860,bot:0x72baff,ground:0x3a526b,g:14,exp:1.2},
+ {name:'Villain Earth',team:'The Resistance',champion:'Lastlight',villain:'Overlord Vex',top:0x26091a,bot:0xb32e52,ground:0x49202d,g:14,exp:1.0},
+ {name:'Mutation Earth',team:'The Changed',champion:'Morph',villain:'Gene Zero',top:0x183321,bot:0x8ebd45,ground:0x3c6538,g:14,exp:1.0},
+ {name:'Experiment Earth',team:'Project Sentinel',champion:'Subject One',villain:'Director Black',top:0x111827,bot:0x65a4b8,ground:0x4b5961,g:14,exp:1.0},
+ {name:'Ascended Earth',team:'The Evolved',champion:'Apex',villain:'The Usurper',top:0x241a48,bot:0xc1a4ff,ground:0x554b78,g:14,exp:1.2},
+ {name:'Silent Earth',team:'The Echoes',champion:'Whisper',villain:'The Hush',top:0x090d1a,bot:0x68748b,ground:0x343c4c,g:14,exp:.9},
+ {name:'Storm Earth',team:'The Tempest',champion:'Thunderclap',villain:'Maelstrom',top:0x101a36,bot:0x4e8ecb,ground:0x34465f,g:14,wet:1,exp:1.1},
+ {name:'Eclipse Earth',team:'The Dawnbreakers',champion:'Daystar',villain:'Nightfall',top:0x170e35,bot:0xd06b50,ground:0x45304d,g:14,exp:1.0},
+ {name:'Fractured Earth',team:'The Faultline',champion:'Seam',villain:'Shatter',top:0x1a1530,bot:0xb47be8,ground:0x4a405c,g:14,exp:1.0},
+ {name:'Colossus Earth',team:'The Titans',champion:'Atlas',villain:'Goliath Prime',top:0x172b35,bot:0x93a9a0,ground:0x59645d,g:14,exp:1.0},
+ {name:'Rebirth Earth',team:'The New Dawn',champion:'Phoenix',villain:'Ashen King',top:0x28102a,bot:0xffbd65,ground:0x6b493d,g:14,exp:1.15}
+];
+let world=0,left=0,portal=null,spawnT=0;const bolts=[];
+const SLOT_COUNT=3;let activeSlot=0;
+const freshSave=()=>({shards:0,own:[],lv:{},owner:false});
+function readSlot(i){try{return JSON.parse(localStorage.getItem('riftfall-slot-'+i))||null}catch(e){return null}}
+let save=readSlot(0)||freshSave();
+// Bring older single-save progress into slot 1 the first time the new menu is used.
+try{if(!readSlot(0)){const old=JSON.parse(localStorage.getItem('riftfall-save'));if(old&&typeof old==='object'){save=old;localStorage.setItem('riftfall-slot-0',JSON.stringify(save));}}}catch(e){}
+const store=()=>{try{localStorage.setItem('riftfall-slot-'+activeSlot,JSON.stringify(save));localStorage.setItem('riftfall-save',JSON.stringify(save));localStorage.setItem('riftfall-slot-'+activeSlot+'-updated',new Date().toISOString())}catch(e){}};
+function slotLabel(data){if(!data)return 'EMPTY SLOT';return 'SHARDS '+(Number(data.shards)||0)+'  •  '+((data.own||[]).length)+' HEROES';}
+function drawSaveSlots(){const wrap=document.getElementById('save-slots');wrap.innerHTML='';for(let i=0;i<SLOT_COUNT;i++){const data=readSlot(i),b=document.createElement('button');b.className='save-slot'+(activeSlot===i?' selected':'');b.innerHTML='<span class="slot-number">SAVE FILE 0'+(i+1)+'</span><span class="slot-name">'+(data?'CONTINUE':'NEW JOURNEY')+'</span><span class="slot-detail">'+slotLabel(data)+'</span>';b.onclick=()=>{activeSlot=i;save=data||freshSave();drawSaveSlots();document.getElementById('enter-game').disabled=!data;document.getElementById('slot-note').textContent=data?'Save file 0'+(i+1)+' selected. Load to continue.':'Empty slot selected. Choose NEW GAME to begin here.'};wrap.appendChild(b)}}
+function beginSelectedSave(create){if(create){save=freshSave();store()}else{const data=readSlot(activeSlot);if(!data)return;save=data}document.getElementById('title-screen').style.display='none';document.getElementById('ui').style.display='block';setHero(0);loadWorld(0);setMove(!!save.gorilla);drawHud();}
+document.getElementById('ui').style.display='none';
+document.getElementById('enter-game').onclick=()=>beginSelectedSave(false);
+document.getElementById('new-game').onclick=()=>{if(readSlot(activeSlot)&&!confirm('Overwrite this save slot? Your current progress in this slot will be replaced.'))return;beginSelectedSave(true)};
+drawSaveSlots();
+const has=h=>save.owner||!h.need||save.own.includes(h.name);
+let space=false,rh=null,boost=false,gorilla=false,yPrev=false,view=0;const vel=new T.Vector3();let xPrev=false,hero=0,hp=100,wave=0,msg='Defend Prime Earth! Stop Null Crown!',msgT=4;
+
+const renderer=new T.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.xr.enabled=true;
+renderer.xr.setFoveation&&renderer.xr.setFoveation(1);
+document.body.appendChild(renderer.domElement);
+const scene=new T.Scene();scene.fog=new T.Fog(0x5a1f6e,30,170);
+const cam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.05,600);
+const rig=new T.Group();rig.add(cam);scene.add(rig);cam.position.y=1.6;
+scene.add(new T.HemisphereLight(0x9fd8ff,0x3a1040,.9));
+const sun=new T.DirectionalLight(0xffb070,.9);sun.position.set(-4,6,3);scene.add(sun);
+
+// Sky with a second world crashing in
+const sky=new T.Mesh(new T.SphereGeometry(400,32,16),new T.ShaderMaterial({side:T.BackSide,fog:false,uniforms:{a:{value:new T.Color(0x12082b)},b:{value:new T.Color(0xff5c59)}},
+ vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform vec3 a;uniform vec3 b;varying vec3 p;void main(){vec3 d=normalize(p);float h=max(d.y,0.);vec3 c=mix(b,a,pow(h,.45));float crack=smoothstep(.04,0.,abs(d.x+.12*sin(d.y*17.)+.05*sin(d.y*53.)))*step(d.z,0.)*h;c+=vec3(.4,.9,1.)*crack*2.;float s=fract(sin(dot(floor(d*220.),vec3(12.9,78.2,37.7)))*43758.5);c+=step(.997,s)*h;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}'}));scene.add(sky);
+const basic=(c,o={})=>new T.MeshBasicMaterial(Object.assign({color:c,fog:false},o));
+const planet=new T.Mesh(new T.IcosahedronGeometry(70,3),new T.MeshLambertMaterial({color:0x2a6f8f,emissive:0x2a1048,flatShading:true,fog:false}));
+planet.position.set(90,130,-260);scene.add(planet);
+const halo=new T.Mesh(new T.TorusGeometry(100,2,8,80),basic(0xff3d8b));halo.position.copy(planet.position);halo.rotation.x=1.2;scene.add(halo);
+
+// Procedural PBR textures
+function tex(n,draw,rep=1,color=true){const c=document.createElement('canvas');c.width=c.height=n;draw(c.getContext('2d'),n);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);if(color)t.encoding=T.sRGBEncoding;t.anisotropy=4;return t}
+const noise=(g,n)=>{for(let y=0;y<n;y+=2)for(let x=0;x<n;x+=2){const v=R(150,255)|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x,y,2,2)}};
+const grain=tex(128,noise,60),rough=tex(128,noise,60,false),bumps=tex(128,noise,3,false);
+const std=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.8,metalness:.1,bumpMap:bumps,bumpScale:.04},o));
+const win=bg=>{const pts=[];for(let y=6;y<256;y+=16)for(let x=6;x<128;x+=16)pts.push([x,y,Math.random()<.4]);
+ const face=lit=>tex(256,g=>{g.scale(2,1);g.fillStyle=lit?'#000':bg;g.fillRect(0,0,128,256);pts.forEach(([x,y,on])=>{g.fillStyle=on?'#ffd98a':lit?'#000':'#1b2b44';if(on||!lit)g.fillRect(x,y,9,11)})});
+ return std(0xffffff,{map:face(false),emissiveMap:face(true),emissive:0xffffff,emissiveIntensity:1.4,roughness:.45,metalness:.3})};
+const glass=win('#3c4a66'),brick=win('#7a3b30'),stone=win('#8d877c');
+const box=new T.BoxGeometry(1,1,1),cyl=new T.CylinderGeometry(.5,.5,1,10),cone=new T.ConeGeometry(.5,1,10),rock=new T.DodecahedronGeometry(1);
+const haloTex=tex(64,g=>{const q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'#fff');q.addColorStop(1,'#000');g.fillStyle=q;g.fillRect(0,0,64,64)});
+const shaftTex=tex(64,g=>{const q=g.createLinearGradient(0,0,0,64);q.addColorStop(0,'#888');q.addColorStop(1,'#000');g.fillStyle=q;g.fillRect(0,0,64,64)});
+const dummy=new T.Object3D();
+function inst(W,geo,mat,list){const m=new T.InstancedMesh(geo,mat,list.length);list.forEach(([x,y,z,sx,sy,sz,ry=0,rz=0],i)=>{dummy.position.set(x,y,z);dummy.scale.set(sx,sy,sz);dummy.rotation.set(0,ry,rz);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix)});
+ m.frustumCulled=false;W.g.add(m);if(W.wet){const r=m.clone();r.scale.y=-1;W.g.add(r)}}
+function lamps(W,col){const posts=[],cones=[],pts=[];for(let i=0;i<16;i++){const a=i/16*6.283,d=i%2?13:22,x=Math.cos(a)*d,z=Math.sin(a)*d;posts.push([x,2.5,z,.2,5,.2]);cones.push([x,2.5,z,4,5,4]);pts.push(x,5.1,z)}
+ inst(W,cyl,std(0x222630,{metalness:.7}),posts);
+ inst(W,new T.CylinderGeometry(.05,.5,1,16,1,true),new T.MeshBasicMaterial({map:shaftTex,color:col,transparent:true,opacity:.35,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}),cones);
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));
+ W.g.add(new T.Points(g,new T.PointsMaterial({map:haloTex,color:col,size:2.5,transparent:true,blending:T.AdditiveBlending,depthWrite:false})))}
+function city(W,mats,lo,hi){const lists=mats.map(()=>[]);for(let x=-5;x<=5;x++)for(let z=-5;z<=5;z++){if(Math.abs(x)<2&&Math.abs(z)<2||x===0&&z<0)continue;const h=R(lo,hi);lists[Math.random()*mats.length|0].push([x*13,h/2,z*13,R(6,9),h,R(6,9)])}
+ lists.forEach((l,i)=>inst(W,box,mats[i],l))}
+WORLDS.forEach((W,i)=>{W.g=new T.Group();scene.add(W.g);
+ if(i===0){city(W,[glass,stone,brick],12,38);
+  inst(W,box,stone,[[0,18,-55,13,36,13],[0,42,-55,9,12,9],[0,52,-55,5,8,5]]);inst(W,cone,std(0xbfc8d8,{metalness:.8,roughness:.25}),[[0,63,-55,2,14,2]]);
+  const green=std(0x5fae96);inst(W,box,std(0x8d877c),[[30,3,30,7,6,7]]);inst(W,cone,green,[[30,11,30,5,10,5]]);inst(W,cyl,green,[[30,17,30,2,2,2],[32,18,30,.6,5,.6]]);inst(W,cone,std(0xffaa22,{emissive:0xff8800}),[[32,21.5,30,1.4,2,1.4]]);lamps(W,0xffc46b)}
+ if(i===1){city(W,[brick,brick,stone],5,14);const tank=[],roof=[],legs=[];for(let k=0;k<8;k++){const a=k*.8+.3,x=Math.cos(a)*19,z=Math.sin(a)*19;legs.push([x,4,z,1,8,1]);tank.push([x,10,z,4,4,4]);roof.push([x,13,z,4.6,2,4.6])}
+  const wood=std(0x8a5a36);inst(W,cyl,std(0x333333),legs);inst(W,cyl,wood,tank);inst(W,cone,wood,roof);
+  const steel=std(0x6f8f9f,{metalness:.7,roughness:.35}),br=[[0,6,-40,90,1,6]];for(const x of [-22,22])br.push([x,14,-40,2,28,2]);for(let x=-40;x<=40;x+=4){const h=6+Math.abs(Math.abs(x)-22)*-.6+16;br.push([x,(6+Math.max(8,h))/2,-40,.25,Math.max(2,h-6),.25])}inst(W,box,steel,br);lamps(W,0xffd9a0)}
+ if(i===2){const wall=win('#a2543f'),slate=std(0x2c3848,{roughness:.5});inst(W,box,wall,[[0,8,-45,34,16,12],[-24,6,-39,14,12,20],[24,6,-39,14,12,20]]);
+  inst(W,new T.ConeGeometry(.707,1,4,1,false,Math.PI/4),slate,[[0,20,-45,35,8,13],[-24,15,-39,15,6,21],[24,15,-39,15,6,21]]);inst(W,cyl,std(0xe8e0d0),[-6,-3,3,6].map(x=>[x,4,-38,1,8,1]));
+  const trunks=[],leaves=[];for(let k=0;k<70;k++){const a=R(0,6.28),d=R(24,68),x=Math.cos(a)*d,z=Math.sin(a)*d;if(z<-22&&Math.abs(x)<36)continue;trunks.push([x,1.5,z,.6,3,.6]);leaves.push([x,5,z,R(3,5),R(5,8),R(3,5)])}
+  inst(W,cyl,std(0x5a3d28),trunks);inst(W,cone,std(0x1f5a32),leaves);lamps(W,0xfff0c0)}
+ if(i===3){city(W,[glass,glass,stone],8,26);const red=std(0xff4a2a,{emissive:0x7a1500}),legs=[];for(const x of [-1,1])for(const z of [-1,1])legs.push([x*4,15,-52+z*4,.7,32,.7,0,0]);
+  inst(W,box,red,legs.concat([[0,10,-52,10,1,10],[0,22,-52,9,1.5,9],[0,31,-52,8,2,8],[0,43,-52,1,22,1]]));
+  for(const [c,o] of [[0xff2f92,0],[0x22e0ff,1],[0xffe23f,2]]){const l=[];for(let k=o;k<18;k+=3){const a=k/18*6.283;l.push([Math.cos(a)*20,R(5,12),Math.sin(a)*20,1,R(3,7),.3,-a+1.57])}inst(W,box,std(c,{emissive:c,emissiveIntensity:1.5}),l)}lamps(W,0xff7ad9)}
+ if(i>3){const l=[];for(let k=0;k<90;k++){const a=R(0,6.28),d=R(18,75);l.push([Math.cos(a)*d,0,Math.sin(a)*d,R(1,4),R(2,14),R(1,4),R(0,6)])}
+  inst(W,rock,std(W.ground,{flatShading:true,roughness:i===5?.2:.95}),l);lamps(W,i===5?0x8fe8ff:0xff8a3c)}});
+const ground=new T.Mesh(new T.PlaneGeometry(400,400),std(0x333333,{map:grain,roughnessMap:rough,roughness:.5,transparent:true}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+
+// Hands
+const hands=[0,1].map(i=>{const h=renderer.xr.getController(i);rig.add(h);
+ const m=new T.MeshLambertMaterial({color:0x38e8ff,emissive:0x115566});
+ const fist=new T.Mesh(new T.IcosahedronGeometry(.055,1),m);const cuff=new T.Mesh(new T.CylinderGeometry(.04,.05,.12,10),m);
+ cuff.rotation.x=Math.PI/2;cuff.position.z=.09;h.add(fist,cuff);h.userData={m,cd:0,prev:[]};
+ h.addEventListener('connected',e=>{h.userData.src=e.data});return h});
+
+// HUD on left wrist
+const hc=document.createElement('canvas');hc.width=512;hc.height=256;const hg=hc.getContext('2d'),ht=new T.CanvasTexture(hc);ht.encoding=T.sRGBEncoding;
+const hud=new T.Mesh(new T.PlaneGeometry(.3,.15),basic(0xffffff,{map:ht,transparent:true,depthTest:false}));hud.renderOrder=9;
+function drawHud(){const H=HEROES[view],g=hg,L=save.lv[H.name]||0,own=has(H);g.clearRect(0,0,512,256);g.fillStyle='#12082bdd';g.fillRect(0,0,512,256);
+ g.fillStyle='#'+H.col.toString(16).padStart(6,'0');g.font='italic 900 44px Impact,sans-serif';g.fillText(H.name,16,50);
+ g.fillStyle='#fff';g.font='24px sans-serif';g.fillText('L trigger: '+PNAME[POWERS[H.name]]+(H.name==='Thornback'?', self-heals':''),16,84);
+ g.fillStyle='#ff3d8b';g.fillRect(16,100,Math.max(0,hp)*4.8,18);g.fillStyle='#fff';
+ g.fillText((space?'In space':portal?'Enter the portal':left+' targets left')+'   Shards '+save.shards,16,152);
+ g.fillText(!own?'X: unlock for '+H.need:L<5?'Level '+L+'   X: upgrade for '+(save.owner?0:15*(L+1)):'Level 5 (max)',16,190);
+ if(save.owner)g.fillText('Owner mode',350,50);g.fillText('Y: settings',16,218);g.fillStyle='#ffd23f';if(msgT>0)g.fillText(msg,16,248);ht.needsUpdate=true}
+const armor=hands.map(h=>{const g=new T.Group(),m=new T.MeshStandardMaterial({color:0x2fd3b5,metalness:.6,roughness:.3}),t=new T.MeshStandardMaterial({color:0xd8e4ee,metalness:.7,roughness:.25});
+ const a=new T.Mesh(new T.CylinderGeometry(.055,.07,.2,6),m);a.rotation.x=Math.PI/2;a.position.z=.14;const b=new T.Mesh(new T.BoxGeometry(.11,.05,.11),t);b.position.y=.045;
+ const c=new T.Mesh(new T.TorusGeometry(.03,.008,6,6),new T.MeshBasicMaterial({color:0xfff2a0}));c.position.z=-.065;g.add(a,b,c);h.add(g);return g});
+const mc=document.createElement('canvas');mc.width=512;mc.height=560;const mg=mc.getContext('2d'),mt=new T.CanvasTexture(mc);mt.encoding=T.sRGBEncoding;
+const menu=new T.Mesh(new T.PlaneGeometry(.7,.766),basic(0xffffff,{map:mt,depthTest:false}));menu.renderOrder=10;menu.visible=false;scene.add(menu);let tPrev=false;
+function drawMenu(row){const g=mg,n=HEROES[hero].name,S=SUITS[preview];g.fillStyle='#12082b';g.fillRect(0,0,512,560);g.font='bold 30px sans-serif';g.fillStyle='#ffd23f';g.fillText(n+'   Shards '+save.shards,24,52);
+ [(gorilla?'':'✓ ')+'Stick movement',(gorilla?'✓ ':'')+'Gorilla movement','Next suit: '+S.n,suitOf(n)===preview?'Wearing this':owns(n,preview)?'Wear it':'Unlock for '+S.c,maskOff(n)?'Put mask on':'Take mask off','Close'].forEach((t,i)=>{g.fillStyle=i===row?'#ff3d8b':'#2b2350';g.fillRect(16,84+i*78,480,68);g.fillStyle='#fff';g.fillText(t,40,128+i*78)});mt.needsUpdate=true}
+function toggleMenu(){menu.visible=!menu.visible;tPrev=true;preview=suitOf(HEROES[hero].name);if(!menu.visible){showDoll();return}const h=cam.getWorldPosition(V()),d=cam.getWorldDirection(V()).setY(0).normalize();menu.position.copy(h).addScaledVector(d,1.1);menu.lookAt(h);drawMenu(-1);showDoll()}
+function setMove(g){gorilla=g;save.gorilla=g;store();vel.set(0,0,0);hands.forEach(h=>h.userData.last=null);
+ document.querySelectorAll('[data-move]').forEach(b=>b.textContent=((b.dataset.move==='1')===g?'✓ ':'')+(b.dataset.move==='1'?'Gorilla':'Stick'))}
+const SUITS=[{n:'Street clothes',c:0},{n:'Hero suit',c:0},{n:'Midnight suit',c:40},{n:'Royal suit',c:80}];
+const SKINS=[0xf1c7a5,0xc98e66,0x8a5a3c,0xe0ac84,0x5c3a28],HAIR=[0x1a1210,0x6b3f1f,0xd9b45a,0xa33320,0xdfe4ea,0x2b2f6b],SHIRT=[0x8a2f3c,0x356b52,0x5b5f68,0xc2792d,0x2f5d8a];
+const HOODS=['Thornback','Umbra','Night Cantor'];let preview=1,gripNear=false;
+const suitOf=n=>(save.suit||{})[n]??1,owns=(n,i)=>save.owner||i<2||((save.suits||{})[n]||[]).includes(i),maskOff=n=>!!(save.bare||{})[n];
+function colors(i,k){const H=HEROES[i];return k===0?[SHIRT[i%5],0x2d4a73]:k===1?[H.col,0x1b1f33]:k===2?[0x14151f,H.col]:[0x3b1d7a,0xd9a520]}
+function body(i,k,full){const g=new T.Group(),[main,trim]=colors(i,k),n=HEROES[i].name,skinC=SKINS[i%5];
+ const M=(c,sh)=>new T.MeshStandardMaterial({color:c,roughness:sh?.35:.8,metalness:sh?.5:0});const top=M(main,k>0),low=M(trim,k>0),flesh=M(skinC),hairM=M(HAIR[i%6]);
+ const add=(geo,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);g.add(o);return o};
+ const tube=new T.CylinderGeometry(1,.8,1,10),ball=new T.SphereGeometry(1,16,12);
+ add(tube,top,0,1.18,0,.21,.55,.13);add(tube,low,0,.88,0,.17,.12,.12);
+ for(const x of [-1,1]){add(tube,low,x*.1,.45,0,.085,.8,.085);add(box,k?top:M(0x222222),x*.1,.05,.04,.13,.1,.24)}
+ if(k){add(new T.OctahedronGeometry(.07),low,0,1.27,.14,1,1,.4);add(box,low,0,.95,0,.36,.05,.25)}
+ if(!full)return g;
+ for(const x of [-1,1]){add(tube,top,x*.27,1.18,0,.06,.55,.06).rotation.z=x*.15;add(ball,k?low:flesh,x*.31,.87,0,.055,.07,.05)}
+ add(tube,flesh,0,1.49,0,.055,.1,.055);add(ball,flesh,0,1.63,0,.12,.14,.12);
+ for(const x of [-1,1]){add(ball,M(0xffffff),x*.043,1.65,.108,.022,.015,.01);add(ball,M(0x20304a),x*.043,1.65,.118,.009,.01,.005)}
+ add(box,M(0x8a3b3b),0,1.565,.108,.05,.01,.01);
+ const bare=k===0||maskOff(n),hood=HOODS.includes(n);
+ if(bare){add(new T.SphereGeometry(1,16,8,0,6.29,0,1.2),hairM,0,1.66,-.012,.13,.13,.135);
+  if(i%3===1)for(let j=0;j<6;j++)add(cone,hairM,Math.cos(j)*.06,1.79,Math.sin(j)*.06,.07,.1,.07);
+  if(i%3===2)add(ball,hairM,0,1.58,-.1,.11,.16,.06)}
+ if(k){if(!bare){add(new T.SphereGeometry(1,20,12,0,6.29,0,1.75),top,0,1.645,0,.135,.155,.137);add(box,M(0xffffff,1),0,1.655,.13,.14,.03,.02);
+    if(hood)for(const x of [-1,1])add(cone,low,x*.1,1.8,0,.07,.14,.05).rotation.z=-x*.5}
+  else if(hood){add(new T.SphereGeometry(1,16,10,0,6.29,0,1.7),top,0,1.45,-.17,.14,.15,.1).rotation.x=-1.9;if(n)for(const x of [-1,1])add(cone,low,x*.1,1.36,-.24,.07,.14,.05).rotation.x=-2.3}
+  else add(new T.SphereGeometry(1,16,10,0,6.29,0,1.75),top,.34,.9,.05,.12,.13,.12)}
+ return g}
+let self=null,doll=null;
+function refreshLook(){const n=HEROES[hero].name,k=suitOf(n),[main]=colors(hero,k);
+ if(self)rig.remove(self);self=body(hero,k,false);rig.add(self);
+ hands.forEach(h=>{h.userData.m.color.set(k?main:SKINS[hero%5]);h.userData.m.emissive.set(k?main:0).multiplyScalar(.25)});
+ armor.forEach(a=>{a.visible=!!HEROES[hero].fly&&k>0;a.children[0].material.color.set(main)});showDoll()}
+function showDoll(){if(doll)scene.remove(doll);doll=null;if(!menu.visible)return;const h=cam.getWorldPosition(V()),d=menu.position.clone().sub(h).setY(0).normalize();
+ doll=body(hero,preview,true);doll.position.copy(menu.position).add(V().set(-d.z,0,d.x).multiplyScalar(.75));doll.position.y=rig.position.y;doll.lookAt(h.x,rig.position.y,h.z);scene.add(doll)}
+function toggleMask(){const n=HEROES[hero].name;if(!suitOf(n)){msg='Put on a suit first';msgT=2;return}(save.bare||(save.bare={}))[n]=!maskOff(n);store();
+ msg=!maskOff(n)?'Mask on':HOODS.includes(n)?'Mask pulled back':'Mask off';msgT=2;refreshLook()}
+function wear(){const n=HEROES[hero].name;if(!owns(n,preview)){const c=SUITS[preview].c;if(save.shards<c){msg='Need more shards';msgT=2;return}save.shards-=c;save.suits=save.suits||{};(save.suits[n]=save.suits[n]||[]).push(preview)}
+ (save.suit||(save.suit={}))[n]=preview;store();refreshLook()}
+function setHero(i){hero=view=i;armor.forEach(a=>a.visible=!!HEROES[i].fly);const c=HEROES[i].col;hands.forEach(h=>{h.userData.m.color.set(c);h.userData.m.emissive.set(c).multiplyScalar(.35)});msg='Now playing '+HEROES[i].name;msgT=2;preview=suitOf(HEROES[i].name);refreshLook()}
+function nextHero(){view=(view+1)%HEROES.length;if(has(HEROES[view]))setHero(view)}
+function buy(){const H=HEROES[view],own=has(H),L=save.lv[H.name]||0,cost=save.owner?0:own?15*(L+1):H.need;
+ if(own&&L>=5)return;if(save.shards<cost){msg='Need '+(cost-save.shards)+' more shards';msgT=2;return}
+ save.shards-=cost;if(own){save.lv[H.name]=L+1;msg=H.name+' upgraded!'}else{save.own.push(H.name);setHero(view);msg=H.name+' unlocked!'}msgT=3;store()}
+
+// Effects and enemies
+const fx=[],shots=[],foes=[],sph=new T.IcosahedronGeometry(1,1);
+const glow=c=>basic(c,{transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false});
+function addFx(m,life,grow=0,vel){scene.add(m);fx.push({m,life,max:life,grow,vel})}
+function burst(p,c,n=10){const mat=glow(c);for(let i=0;i<n;i++){const m=new T.Mesh(sph,mat);m.position.copy(p);m.scale.setScalar(R(.05,.14));addFx(m,.5,0,V().set(R(-6,6),R(-2,7),R(-6,6)))}}
+function line(a,b,c,w=.03){const m=new T.Mesh(box,glow(c));m.position.copy(a).lerp(b,.5);m.lookAt(b);m.scale.set(w,w,a.distanceTo(b));addFx(m,.08)}
+const skin=new T.MeshLambertMaterial({color:0x2c0f3f,emissive:0x32082f,flatShading:true});
+function spawn(boss){const g=new T.Group(),s=boss?3:1;
+ const body=new T.Mesh(new T.OctahedronGeometry(.55),skin);body.scale.y=1.5;
+ const eye=new T.Mesh(sph,basic(boss?0xffd23f:0xff3d8b));eye.scale.setScalar(.16);eye.position.z=.4;
+ const ring=new T.Mesh(new T.TorusGeometry(.75,.05,6,24),basic(0x38e8ff));g.add(body,eye,ring);g.scale.setScalar(s);
+ const a=R(0,6.28),d=R(18,30);g.position.set(rig.position.x+Math.cos(a)*d,R(1,boss?4:6),rig.position.z+Math.sin(a)*d);
+ scene.add(g);foes.push({g,ring,hp:boss?60+wave*8:3+wave*.5,r:.8*s,speed:boss?1.8:R(2,3.5)+wave*.12,hit:0});burst(g.position,0x38e8ff,14)}
+function target(rival){const g=new T.Group();
+ if(rival){const m=new T.MeshLambertMaterial({color:0x0f8f8a,emissive:0x043c3a}),o=new T.MeshLambertMaterial({color:0xff7a1a,emissive:0x5a2400});
+  const torso=new T.Mesh(new T.CylinderGeometry(.35,.2,.9,8),m),head=new T.Mesh(sph,o);head.scale.setScalar(.22);head.position.y=.7;g.add(torso,head);
+  for(const x of [-1,1]){const arm=new T.Mesh(box,o),leg=new T.Mesh(box,m);arm.scale.set(.12,.75,.12);arm.position.set(x*.48,.1,0);arm.rotation.z=x*.6;leg.scale.set(.15,.85,.15);leg.position.set(x*.18,-.85,0);g.add(arm,leg)}
+  g.scale.setScalar(1.4)}
+ else{const c=new T.Mesh(new T.OctahedronGeometry(1),new T.MeshLambertMaterial({color:0x38e8ff,emissive:0x1a7a99,flatShading:true}));c.scale.y=2.5;
+  const beam=new T.Mesh(box,glow(0x38e8ff));beam.scale.set(.3,60,.3);beam.position.y=30;g.add(c,beam)}
+ const a=rival?R(0,6.28):left*2.1+R(0,1),d=rival?15:R(14,17);g.position.set(Math.cos(a)*d,rival?4:2.5,Math.sin(a)*d);scene.add(g);
+ foes.push({g,ring:g.children[0],hp:rival?150:30,r:rival?1:1.4,speed:0,hit:0,goal:1,rival,t:2,to:g.position.clone()})}
+const space3=new T.Group();space3.visible=false;scene.add(space3);
+const globes=WORLDS.map((W,i)=>{const t=tex(256,g=>{g.fillStyle=i<4?'#1c5fb8':'#'+W.ground.toString(16).padStart(6,'0');g.fillRect(0,0,256,256);g.fillStyle=i<4?'#3f9a55':'#00000055';for(let k=0;k<45;k++){g.beginPath();g.arc(R(0,256),R(40,216),R(5,24),0,7);g.fill()}});
+ const m=new T.Mesh(new T.SphereGeometry(14,32,20),new T.MeshStandardMaterial({map:t,emissive:W.bot,emissiveIntensity:.15,roughness:.8,fog:false}));
+ const a=i*6.283/WORLDS.length;m.position.set(Math.sin(a)*145,1000+(i%2?20:-10),-Math.cos(a)*145);
+ const lt=tex(256,g=>{g.fillStyle='#fff';g.font='bold 30px sans-serif';g.textAlign='center';g.fillText(W.name,128,136)});
+ const l=new T.Sprite(new T.SpriteMaterial({map:lt,transparent:true,fog:false,depthWrite:false}));l.scale.set(40,40,1);l.position.y=20;m.add(l);space3.add(m);return m});
+function enterSpace(){space=true;[...foes,...bolts].forEach(o=>scene.remove(o.g||o.m));foes.length=bolts.length=0;if(portal){scene.remove(portal);portal=null}
+ WORLDS.forEach(w=>w.g.visible=false);ground.visible=planet.visible=halo.visible=false;space3.visible=true;rig.position.set(0,1000,0);
+ const u=sky.material.uniforms;u.a.value.set(0x000005);u.b.value.set(0x14104a);msg='Fly into another Earth';msgT=6}
+function loadWorld(i){world=i;space=false;space3.visible=false;ground.visible=planet.visible=halo.visible=true;const W=WORLDS[i],u=sky.material.uniforms;u.a.value.set(W.top);u.b.value.set(W.bot);
+ ground.material.color.set(W.ground);ground.material.opacity=W.wet?.78:1;scene.fog.color.set(W.bot).multiplyScalar(.4);renderer.toneMappingExposure=W.exp;WORLDS.forEach(w=>w.g.visible=w===W);
+ [...foes,...bolts].forEach(o=>scene.remove(o.g||o.m));foes.length=bolts.length=0;if(portal){scene.remove(portal);portal=null}
+ rig.position.set(0,0,0);hp=100;wave++;left=0;for(let n=0;n<3;n++){target();left++}
+ target(true);left++;
+ msg='Defend '+W.team+' — stop '+W.villain+' and protect '+W.champion+'!';msgT=7}
+function hurt(f,d){if(f.hp<=0)return;f.hp-=d*(1+.25*(save.lv[HEROES[hero].name]||0));if(HEROES[hero].freeze)f.slow=3;f.hit=.08;
+ if(f.hp<=0){burst(f.g.position,0xff3d8b,16);scene.remove(f.g);foes.splice(foes.indexOf(f),1);
+  if(f.goal&&--left===0){portal=new T.Mesh(new T.TorusGeometry(2,.25,8,48),glow(0xffd23f));portal.position.set(0,2,-9);scene.add(portal);msg='Incursion stopped! Use the portal';msgT=6}
+  kills++;save.shards+=f.goal?10:1;store();}}
+
+const POWERS={'Sparkjack':'slow','Aerie':'push','Bulwark':'leap','Rimeheart':'slow','Gearwright':'shield','Tempest Vow':'push','Night Cantor':'push','Boltforge':'beam','Thornback':'blink','Prism Warden':'beam','Aurel':'push','Umbra':'blink','Hollow Monk':'push','Jade Tide':'shield','Sunforge':'beam'};
+const PNAME={slow:'Time slow',push:'Force push',leap:'Mega leap',beam:'Power beam',blink:'Teleport',shield:'Guard'};let powerCd=0,shieldT=0;
+function power(h){if(powerCd>0||space)return;const H=HEROES[hero],k=POWERS[H.name],o=h.getWorldPosition(V()),d=V().set(0,0,-1).applyQuaternion(h.getWorldQuaternion(new T.Quaternion()));powerCd=6;msg=PNAME[k];msgT=2;
+ if(k==='slow')foes.forEach(f=>f.slow=5);
+ if(k==='shield'){shieldT=5;hp=Math.min(100,hp+25)}
+ if(k==='push'||k==='leap'){if(k==='leap')vy=14;burst(o,H.col,30);[...foes].forEach(f=>{const to=f.g.position.clone().sub(o),l=to.length();if(l<14){if(!f.goal)f.g.position.addScaledVector(to.normalize(),9);hurt(f,k==='leap'?8:3)}})}
+ if(k==='beam'){line(o,o.clone().addScaledVector(d,45),H.col,.5);[...foes].forEach(f=>{const to=f.g.position.clone().sub(o),t=to.dot(d);if(t>0&&to.addScaledVector(d,-t).length()<f.r+1)hurt(f,12)})}
+ if(k==='blink'){burst(o,H.col);rig.position.addScaledVector(d,12);rig.position.y=Math.max(0,rig.position.y);burst(rig.position,H.col)}}
+function attack(h){const H=HEROES[hero],u=h.userData;if(u.cd>0)return;u.cd=H.cd;
+ const o=h.getWorldPosition(V()),dir=V().set(0,0,-1).applyQuaternion(h.getWorldQuaternion(new T.Quaternion()));
+ if(H.gaze){cam.getWorldPosition(o).y-=.08;cam.getWorldDirection(dir)}
+ const aimed=(from,max,skip)=>{let best,bd=max;for(const f of foes){if(skip&&skip.has(f))continue;const to=f.g.position.clone().sub(from),t=to.dot(dir);
+   if(t>0&&t<bd&&to.addScaledVector(dir,-t).length()<f.r+.4){bd=t;best=f}}return best};
+ if(H.type==='claw'){burst(o,H.col,5);[...foes].forEach(f=>{if(f.g.position.distanceTo(o)<f.r+2.5){line(o,f.g.position,H.col,.08);hurt(f,H.dmg)}})}
+ else if(H.type==='chain'||H.type==='beam'){let f=aimed(o,50);const end=f?f.g.position.clone():o.clone().addScaledVector(dir,40);
+  line(o,end,H.col,H.type==='beam'?.12:.04);
+  if(f){const seen=new Set([f]);let p=end;hurt(f,H.dmg);
+   if(H.type==='chain')for(let i=0;i<3;i++){const n=foes.find(x=>!seen.has(x)&&x.g.position.distanceTo(p)<9);if(!n)break;const q=n.g.position.clone();line(p,q,H.col);seen.add(n);hurt(n,H.dmg);p=q}}}
+ else if(H.type==='slam'){const c=rig.position.clone();c.y+=.3;const m=new T.Mesh(new T.TorusGeometry(1,.08,6,48),glow(H.col));m.rotation.x=Math.PI/2;m.position.copy(c);addFx(m,.5,22);burst(o,H.col,14);
+  [...foes].forEach(f=>{if(f.g.position.distanceTo(c)<11)hurt(f,H.dmg)})}
+ else{const orb=H.type==='orb';for(const a of H.fan?[-.2,-.1,0,.1,.2]:[0]){const m=new T.Mesh(sph,glow(H.col));m.position.copy(o);m.scale.set(.09,.09,.09);if(orb)m.scale.setScalar(.45);scene.add(m);
+  shots.push({m,v:dir.clone().applyAxisAngle(V().set(0,1,0),a).multiplyScalar(orb?9:38),life:orb?3:1.5,dmg:H.dmg,orb})}}
+ const gp=u.src&&u.src.gamepad;gp&&gp.hapticActuators&&gp.hapticActuators[0]&&gp.hapticActuators[0].pulse(.5,40)}
+
+let snap=true,bPrev=false,vy=0,dashCd=0,hudT=0;const keys={},clock=new T.Clock();
+function update(dt){const H=HEROES[hero],xr=renderer.xr.isPresenting;
+ let mx=0,mz=0,jump=keys.Space,turn=0,bBtn=false,xBtn=false,yBtn=false,combo=0;
+ if(keys.KeyW)mz-=1;if(keys.KeyS)mz+=1;if(keys.KeyA)mx-=1;if(keys.KeyD)mx+=1;
+ hands.forEach(h=>{const s=h.userData.src,gp=s&&s.gamepad;h.userData.cd-=dt;if(!gp||!xr)return;
+  const ax=gp.axes[2]||0,ay=gp.axes[3]||0;
+  combo+=(gp.buttons[1]&&gp.buttons[1].pressed?1:0)+(gp.buttons[3]&&gp.buttons[3].pressed?1:0);
+  if(s.handedness==='right'){rh=h;boost=gp.buttons[1]&&gp.buttons[1].pressed}
+  if(s.handedness==='left'){xBtn=gp.buttons[4]&&gp.buttons[4].pressed;yBtn=gp.buttons[5]&&gp.buttons[5].pressed;if(Math.hypot(ax,ay)>.15){mx=ax;mz=ay}if(hud.parent!==h){h.add(hud);hud.position.set(0,.12,0);hud.rotation.x=-.5}}
+  else{turn=ax;jump=gp.buttons[4]&&gp.buttons[4].pressed;bBtn=gp.buttons[5]&&gp.buttons[5].pressed}
+  if(gp.buttons[0].pressed&&!menu.visible)s.handedness==='left'?power(h):attack(h)});
+ if(bBtn&&!bPrev)nextHero();bPrev=bBtn;if(xBtn&&!xPrev)buy();xPrev=xBtn;
+ const face=cam.getWorldPosition(V()),near=hands.some(h=>{const gp=h.userData.src&&h.userData.src.gamepad;return gp&&gp.buttons[1]&&gp.buttons[1].pressed&&h.getWorldPosition(V()).distanceTo(face)<.25});
+ if(near&&!gripNear)toggleMask();gripNear=near;
+ if(self){const yaw=new T.Euler().setFromQuaternion(cam.quaternion,'YXZ').y;self.rotation.y=yaw+Math.PI;self.position.set(cam.position.x+Math.sin(yaw)*.18,cam.position.y-1.68,cam.position.z+Math.cos(yaw)*.18)}
+ if(yBtn&&!yPrev)toggleMenu();yPrev=yBtn;
+ if(menu.visible){let t=false,row=-1;if(rh){const ray=new T.Raycaster(rh.getWorldPosition(V()),V().set(0,0,-1).applyQuaternion(rh.getWorldQuaternion(new T.Quaternion())));
+    const hit=ray.intersectObject(menu)[0];if(hit)row=Math.floor(((1-hit.uv.y)*560-84)/78);const gp=rh.userData.src&&rh.userData.src.gamepad;t=!!(gp&&gp.buttons[0].pressed)}
+  drawMenu(row);if(t&&!tPrev){if(row===0||row===1)setMove(row===1);else if(row===2){preview=(preview+1)%4;showDoll()}else if(row===3)wear();else if(row===4)toggleMask();else if(row===5)toggleMenu()}tPrev=t;return}
+ if(combo===4&&!save.owner){save.owner=true;store();msg='Owner mode: everything is free';msgT=4}
+ const head=cam.getWorldPosition(V());
+ if(Math.abs(turn)>.7&&snap){const a=-Math.sign(turn)*Math.PI/6,off=rig.position.clone().sub(head);off.y=0;
+  off.applyAxisAngle(V().set(0,1,0),a);rig.position.x=head.x+off.x;rig.position.z=head.z+off.z;rig.rotation.y+=a;snap=false}
+ if(Math.abs(turn)<.3)snap=true;
+ const fwd=cam.getWorldDirection(V());fwd.y=0;fwd.normalize();const right=V().set(-fwd.z,0,fwd.x);
+ const move=fwd.multiplyScalar(-mz).addScaledVector(right,mx);if(!gorilla)rig.position.addScaledVector(move,H.speed*dt);
+ else{const push=V();let n=0;hands.forEach(h=>{const u=h.userData,low=rig.position.y+h.position.y<.65;
+   if(low&&u.last){push.add(u.last.clone().sub(h.position));n++}u.last=h.position.clone()});
+  if(n){push.applyQuaternion(rig.quaternion).multiplyScalar(H.speed/(6*n*Math.max(dt,.001)));push.clampLength(0,H.speed*1.5);vel.set(push.x,0,push.z);if(push.y>1)vy=Math.min(push.y,8)}
+  else if(rig.position.y<=0)vel.multiplyScalar(Math.max(0,1-4*dt));
+  rig.position.addScaledVector(vel,dt)}
+ dashCd-=dt;powerCd-=dt;shieldT-=dt;if(H.name==='Thornback')hp=Math.min(100,hp+5*dt);if(H.dash&&jump&&dashCd<=0){burst(head,H.col);rig.position.addScaledVector(cam.getWorldDirection(V()).setY(0).normalize(),7);dashCd=1}
+ const flying=H.fly&&jump;
+ if(flying){const d=rh?V().set(0,0,-1).applyQuaternion(rh.getWorldQuaternion(new T.Quaternion())):cam.getWorldDirection(V());
+  vel.lerp(d.multiplyScalar(H.speed*(boost?6:3)),Math.min(1,3*dt));vy=0;rig.position.addScaledVector(vel,dt);
+  hands.forEach(h=>{const p=h.getWorldPosition(V());line(p,p.clone().addScaledVector(vel,-.04),H.col,.04)})}
+ else{if(!gorilla){vel.multiplyScalar(Math.max(0,1-1.5*dt));rig.position.addScaledVector(vel,dt)}
+  if(jump&&!H.dash&&rig.position.y<=0)vy=7;if(!space)vy=Math.max(-12,vy-WORLDS[world].g*dt);else vy*=.9}
+ if(vel.length()>14){for(let i=0;i<2;i++){const p=head.clone().addScaledVector(vel,.3);p.x+=R(-5,5);p.y+=R(-4,4);p.z+=R(-5,5);line(p,p.clone().addScaledVector(vel,-.08),0x9fd8ff,.015)}}
+ rig.position.y+=vy*dt;sky.position.copy(rig.position);
+ if(space){cam.getWorldPosition(head);const i=globes.findIndex(g=>g.position.distanceTo(head)<17);if(i>=0)loadWorld(i);else if(rig.position.distanceTo(globes[0].position)>400)rig.position.set(0,1000,0)}
+ else{if(rig.position.y<=0){rig.position.y=0;vy=Math.max(vy,0);if(vel.y<0)vel.y=0}
+  rig.position.x=Math.max(-70,Math.min(70,rig.position.x));rig.position.z=Math.max(-70,Math.min(70,rig.position.z));
+  if(rig.position.y>80)enterSpace()}
+
+ spawnT-=dt;if(!space&&!portal&&spawnT<0&&foes.filter(f=>!f.goal).length<3+Math.min(world,4)){spawn();spawnT=2.5}
+ if(portal){portal.rotation.z+=dt*2;if(Math.hypot(rig.position.x-portal.position.x,rig.position.z-portal.position.z)<2.5)loadWorld((world+1)%WORLDS.length)}
+ cam.getWorldPosition(head);
+ for(const f of foes){if(f.goal){if(f.rival){f.t-=dt;if(f.t<0){f.t=2;f.to.set(head.x+R(-12,12),R(2,8),head.z+R(-12,12));line(f.g.position,f.to,0xff7a1a,.05);
+     const m=new T.Mesh(sph,glow(0xff7a1a));m.position.copy(f.g.position);m.scale.setScalar(.25);scene.add(m);bolts.push({m,v:head.clone().sub(f.g.position).normalize().multiplyScalar(12),life:4})}
+    f.g.position.lerp(f.to,Math.min(1,dt*3));f.g.lookAt(head.x,f.g.position.y,head.z)}else f.ring.rotation.y+=dt;continue}
+  const to=head.clone().sub(f.g.position),d=to.length();f.g.lookAt(head);f.ring.rotation.x+=dt*2;
+  if(d>f.r+.6)f.g.position.addScaledVector(to.normalize(),f.speed*(f.slow>0?.3:1)*dt);else if(shieldT<=0)hp-=12*dt;
+  f.hit-=dt;f.slow-=dt;f.g.children[0].visible=f.hit<=0}
+ for(let i=bolts.length-1;i>=0;i--){const b=bolts[i];b.life-=dt;b.m.position.addScaledVector(b.v,dt);const hit=b.m.position.distanceTo(head)<.6;if(hit&&shieldT<=0)hp-=12;
+  if(hit||b.life<=0){scene.remove(b.m);bolts.splice(i,1)}}
+ if(hp<=0){loadWorld(world);msg='You fell. Try again!'}
+ for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;s.m.position.addScaledVector(s.v,dt);let done=s.life<=0;
+  if(s.orb){s.m.rotation.y+=dt*9;for(const f of foes){const to=s.m.position.clone().sub(f.g.position);if(!f.goal&&to.length()<10)f.g.position.addScaledVector(to.normalize(),7*dt)}
+   if(done){burst(s.m.position,s.m.material.color,30);[...foes].forEach(f=>{if(f.g.position.distanceTo(s.m.position)<5)hurt(f,s.dmg)})}}
+  else{const f=foes.find(f=>f.g.position.distanceTo(s.m.position)<f.r+.2);if(f){hurt(f,s.dmg);done=true}}
+  if(done){scene.remove(s.m);shots.splice(i,1)}}
+ for(let i=fx.length-1;i>=0;i--){const e=fx[i];e.life-=dt;if(e.vel)e.m.position.addScaledVector(e.vel,dt);if(e.grow)e.m.scale.addScalar(e.grow*dt);
+  if(e.life<=0){scene.remove(e.m);fx.splice(i,1)}}
+ planet.rotation.y+=dt*.03;halo.rotation.z+=dt*.1;msgT-=dt;hudT-=dt;if(hudT<0){drawHud();hudT=.15}}
+setHero(0);loadWorld(0);document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>setMove(b.dataset.move==='1'));
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);if(renderer.xr.isPresenting)update(dt);renderer.render(scene,cam)});
+
+const btn=document.getElementById('vr');
+let xrCheckRunning=false;
+function showVRMessage(message, disabled=false){btn.textContent=message;btn.disabled=disabled}
+async function checkVR(){
+ if(xrCheckRunning)return;
+ xrCheckRunning=true;btn.disabled=true;showVRMessage('Checking for VR…',true);
+ try{
+  if(!window.isSecureContext)throw new Error('This page is not secure (HTTPS required).');
+  if(!navigator.xr)throw new Error('WebXR is not available. Open this page directly in Meta Quest Browser.');
+  const supported=await Promise.race([
+   navigator.xr.isSessionSupported('immersive-vr'),
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error('VR detection timed out. Refresh the page and try again.')),8000))
+  ]);
+  if(!supported)throw new Error('Immersive VR is not supported by this browser.');
+  btn.disabled=false;showVRMessage('Enter VR');
+  btn.onclick=async()=>{
+   btn.disabled=true;showVRMessage('Starting VR…',true);
+   try{
+    const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});
+    cam.position.set(0,0,0);
+    await renderer.xr.setSession(session);
+    session.addEventListener('end',()=>{cam.position.set(0,1.6,0);checkVR()},{once:true});
+    showVRMessage('VR started');
+   }catch(error){
+    showVRMessage('VR start failed: '+(error&&error.message?error.message:'permission denied')+'. Tap to retry');
+    btn.disabled=false;btn.onclick=checkVR;
+   }
+  };
+ }catch(error){
+  showVRMessage((error&&error.message?error.message:'VR check failed')+' Tap to retry.');
+  btn.disabled=false;btn.onclick=checkVR;
+ }finally{xrCheckRunning=false;}
+}
+checkVR();
+document.getElementById('vr').addEventListener('click',()=>{document.getElementById('ui').style.display='block'});
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
